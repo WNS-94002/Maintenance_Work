@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบแจ้งซ่อม</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2128;
+    --border: #30363d;
+    --accent: #f0a500;
+    --accent2: #e05c2a;
+    --mo: #3b82f6;
+    --cv: #10b981;
+    --mt: #8b5cf6;
+    --aux: #f59e0b;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --success: #238636;
+    --danger: #da3633;
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Sarabun', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ===== HEADER ===== */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+  .header-logo .dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity:1; transform:scale(1); }
+    50% { opacity:0.5; transform:scale(1.4); }
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .dept-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+  .dept-mo { background: rgba(59,130,246,0.15); color: var(--mo); border: 1px solid rgba(59,130,246,0.3); }
+  .dept-cv { background: rgba(16,185,129,0.15); color: var(--cv); border: 1px solid rgba(16,185,129,0.3); }
+  .dept-mt { background: rgba(139,92,246,0.15); color: var(--mt); border: 1px solid rgba(139,92,246,0.3); }
+  .dept-aux { background: rgba(245,158,11,0.15); color: var(--aux); border: 1px solid rgba(245,158,11,0.3); }
+
+  /* ===== LAYOUT ===== */
+  .app {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 24px 20px;
+  }
+
+  /* ===== TABS ===== */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 4px;
+    margin-bottom: 24px;
+    width: fit-content;
+  }
+  .tab {
+    padding: 8px 20px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab.active {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  /* ===== SECTION HEADING ===== */
+  .section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::before {
+    content: '';
+    display: block;
+    width: 3px;
+    height: 14px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+
+  /* ===== FORM ===== */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .form-group.full { grid-column: 1 / -1; }
+  label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  label .req { color: var(--accent2); margin-left: 2px; }
+  input[type="text"], input[type="date"], input[type="time"], select, textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 14px;
+    padding: 10px 14px;
+    width: 100%;
+    transition: border-color 0.2s;
+    outline: none;
+    -webkit-appearance: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(240,165,0,0.1);
+  }
+  select option { background: var(--surface2); }
+  textarea { resize: vertical; min-height: 90px; }
+
+  /* ===== PRIORITY RADIO ===== */
+  .priority-group {
+    display: flex;
+    gap: 8px;
+  }
+  .priority-opt {
+    display: none;
+  }
+  .priority-opt + label {
+    cursor: pointer;
+    padding: 7px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--muted);
+    background: var(--surface2);
+    transition: all 0.2s;
+  }
+  .priority-opt:checked + label.p-low { border-color: var(--cv); color: var(--cv); background: rgba(16,185,129,0.1); }
+  .priority-opt:checked + label.p-med { border-color: var(--aux); color: var(--aux); background: rgba(245,158,11,0.1); }
+  .priority-opt:checked + label.p-high { border-color: var(--accent2); color: var(--accent2); background: rgba(224,92,42,0.1); }
+
+  /* ===== RECIPIENTS ===== */
+  .recipient-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .recipient-check { display: none; }
+  .recipient-check + label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .recipient-check:checked + label.rcv { border-color: var(--cv); color: var(--cv); background: rgba(16,185,129,0.1); }
+  .recipient-check:checked + label.rmt { border-color: var(--mt); color: var(--mt); background: rgba(139,92,246,0.1); }
+  .recipient-check:checked + label.raux { border-color: var(--aux); color: var(--aux); background: rgba(245,158,11,0.1); }
+
+  /* ===== FILE UPLOAD ===== */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface2);
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(240,165,0,0.05);
+  }
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+  .upload-icon { font-size: 32px; margin-bottom: 8px; }
+  .upload-zone p { font-size: 13px; color: var(--muted); }
+  .upload-zone span { color: var(--accent); font-weight: 600; }
+  .preview-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .preview-item {
+    position: relative;
+    width: 90px;
+    height: 90px;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .preview-item img { width: 100%; height: 100%; object-fit: cover; }
+  .preview-item .remove-btn {
+    position: absolute;
+    top: 3px; right: 3px;
+    width: 20px; height: 20px;
+    background: rgba(0,0,0,0.7);
+    border: none;
+    border-radius: 50%;
+    color: white;
+    font-size: 11px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  /* ===== BUTTONS ===== */
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 20px;
+  }
+  .btn {
+    padding: 10px 24px;
+    border-radius: var(--radius);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .btn-ghost:hover { border-color: var(--text); color: var(--text); }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+  .btn-primary:hover { background: #ffb730; transform: translateY(-1px); }
+  .btn-success {
+    background: var(--success);
+    color: white;
+  }
+  .btn-success:hover { background: #2ea043; }
+  .btn-danger {
+    background: transparent;
+    border: 1px solid var(--danger);
+    color: var(--danger);
+  }
+  .btn-danger:hover { background: var(--danger); color: white; }
+
+  /* ===== CARD ===== */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 24px;
+  }
+
+  /* ===== TICKET LIST ===== */
+  .ticket {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+  .ticket::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+  }
+  .ticket.status-open::before { background: var(--mo); }
+  .ticket.status-inprogress::before { background: var(--aux); }
+  .ticket.status-done::before { background: var(--success); }
+  .ticket:hover { border-color: var(--accent); transform: translateX(2px); }
+  .ticket-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+  }
+  .ticket-id {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .ticket-title { font-weight: 600; font-size: 15px; margin: 2px 0; }
+  .ticket-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+    align-items: center;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+  }
+  .badge-open { background: rgba(59,130,246,0.15); color: var(--mo); }
+  .badge-inprogress { background: rgba(245,158,11,0.15); color: var(--aux); }
+  .badge-done { background: rgba(35,134,54,0.2); color: #3fb950; }
+  .badge-high { background: rgba(224,92,42,0.15); color: var(--accent2); }
+  .badge-med { background: rgba(245,158,11,0.15); color: var(--aux); }
+  .badge-low { background: rgba(16,185,129,0.15); color: var(--cv); }
+
+  /* ===== TIMELINE ===== */
+  .timeline { padding-left: 8px; }
+  .tl-item {
+    display: flex;
+    gap: 14px;
+    padding-bottom: 20px;
+    position: relative;
+  }
+  .tl-item::before {
+    content: '';
+    position: absolute;
+    left: 11px; top: 24px;
+    bottom: 0; width: 1px;
+    background: var(--border);
+  }
+  .tl-item:last-child::before { display: none; }
+  .tl-dot {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    flex-shrink: 0;
+    border: 2px solid;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .tl-dot.mo { background: rgba(59,130,246,0.15); border-color: var(--mo); color: var(--mo); }
+  .tl-dot.cv { background: rgba(16,185,129,0.15); border-color: var(--cv); color: var(--cv); }
+  .tl-dot.mt { background: rgba(139,92,246,0.15); border-color: var(--mt); color: var(--mt); }
+  .tl-dot.aux { background: rgba(245,158,11,0.15); border-color: var(--aux); color: var(--aux); }
+  .tl-dot.done { background: rgba(35,134,54,0.15); border-color: #3fb950; color: #3fb950; }
+  .tl-content { flex: 1; }
+  .tl-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .tl-desc { font-size: 14px; margin-top: 2px; }
+  .tl-time { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* ===== MODAL ===== */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 700px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 24px;
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-title { font-size: 18px; font-weight: 700; }
+  .close-btn {
+    width: 32px; height: 32px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .close-btn:hover { background: var(--surface2); color: var(--text); }
+
+  /* ===== DETAIL VIEW ===== */
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .detail-item { display: flex; flex-direction: column; gap: 3px; }
+  .detail-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+  .detail-value { font-size: 14px; }
+  .img-gallery { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .img-gallery img {
+    width: 120px; height: 90px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .img-gallery img:hover { transform: scale(1.03); }
+
+  /* ===== STATS ===== */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    text-align: center;
+  }
+  .stat-num { font-size: 28px; font-weight: 700; font-family: 'IBM Plex Mono', monospace; }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; font-weight: 500; }
+  .stat-card.s1 .stat-num { color: var(--mo); }
+  .stat-card.s2 .stat-num { color: var(--aux); }
+  .stat-card.s3 .stat-num { color: var(--cv); }
+  .stat-card.s4 .stat-num { color: #3fb950; }
+
+  /* ===== NOTIFY PANEL ===== */
+  .notify-banner {
+    background: linear-gradient(135deg, rgba(59,130,246,0.1), rgba(59,130,246,0.05));
+    border: 1px solid rgba(59,130,246,0.3);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+  .notify-icon { font-size: 20px; }
+
+  /* ===== RESPOND FORM ===== */
+  .respond-section {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-top: 16px;
+  }
+
+  /* ===== EMPTY STATE ===== */
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--muted);
+  }
+  .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  /* ===== HIDDEN ===== */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Divider */
+  hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+  @media (max-width: 640px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .detail-grid { grid-template-columns: 1fr; }
+    .tabs { overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-logo">
+    <div class="dot"></div>
+    REPAIR·MGMT
+  </div>
+  <div class="header-right">
+    <span style="font-size:12px;color:var(--muted)">เข้าสู่ระบบในฐานะ:</span>
+    <select id="roleSelect" onchange="switchRole(this.value)" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:Sarabun,sans-serif;font-size:13px;padding:4px 10px;cursor:pointer;">
+      <option value="MO">แผนก MO (ผู้แจ้ง)</option>
+      <option value="CV">แผนก CV (ผู้รับงาน)</option>
+      <option value="MT">แผนก MT (ผู้รับงาน)</option>
+      <option value="AUX">แผนก AUX (ผู้รับงาน)</option>
+    </select>
+    <div id="roleBadge" class="dept-badge dept-mo">MO</div>
+  </div>
+</header>
+
+<!-- APP -->
+<div class="app">
+
+  <!-- TABS -->
+  <div class="tabs" id="tabContainer">
+    <button class="tab active" onclick="showView('dashboard', this)">📊 ภาพรวม</button>
+    <button class="tab" id="tabCreate" onclick="showView('create', this)">➕ แจ้งซ่อม</button>
+    <button class="tab" id="tabInbox" onclick="showView('inbox', this)">📥 งานที่รับ</button>
+    <button class="tab" onclick="showView('history', this)">📋 ประวัติทั้งหมด</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="view active" id="view-dashboard">
+    <div class="stats-row">
+      <div class="stat-card s1"><div class="stat-num" id="stat-open">2</div><div class="stat-label">รอดำเนินการ</div></div>
+      <div class="stat-card s2"><div class="stat-num" id="stat-prog">1</div><div class="stat-label">กำลังซ่อม</div></div>
+      <div class="stat-card s3"><div class="stat-num" id="stat-done">3</div><div class="stat-label">ซ่อมเสร็จ</div></div>
+      <div class="stat-card s4"><div class="stat-num" id="stat-total">6</div><div class="stat-label">ทั้งหมด</div></div>
+    </div>
+    <div class="section-title">รายการล่าสุด</div>
+    <div id="dashTickets"></div>
+  </div>
+
+  <!-- CREATE TICKET (MO only) -->
+  <div class="view" id="view-create">
+    <div class="card">
+      <div class="section-title">ข้อมูลการแจ้งซ่อม</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>เลขที่ใบแจ้งซ่อม</label>
+          <input type="text" id="ticketId" value="" placeholder="Auto-generate" readonly style="color:var(--muted);">
+        </div>
+        <div class="form-group">
+          <label>วันที่แจ้ง <span class="req">*</span></label>
+          <input type="date" id="repairDate">
+        </div>
+        <div class="form-group">
+          <label>เวลา <span class="req">*</span></label>
+          <input type="time" id="repairTime">
+        </div>
+        <div class="form-group">
+          <label>ผู้แจ้ง <span class="req">*</span></label>
+          <input type="text" id="reporterName" placeholder="ชื่อผู้แจ้ง">
+        </div>
+        <div class="form-group">
+          <label>พื้นที่/จุดเกิดเหตุ <span class="req">*</span></label>
+          <input type="text" id="location" placeholder="เช่น อาคาร A ชั้น 2">
+        </div>
+        <div class="form-group">
+          <label>หมวดหมู่ <span class="req">*</span></label>
+          <select id="category">
+            <option value="">-- เลือกหมวดหมู่ --</option>
+            <option>ระบบไฟฟ้า</option>
+            <option>ระบบน้ำ / ประปา</option>
+            <option>เครื่องจักร / อุปกรณ์</option>
+            <option>โครงสร้างอาคาร</option>
+            <option>ระบบปรับอากาศ</option>
+            <option>อื่น ๆ</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>รายละเอียดปัญหา <span class="req">*</span></label>
+          <textarea id="issueDesc" placeholder="อธิบายปัญหาที่พบ..."></textarea>
+        </div>
+      </div>
+
+      <div class="section-title">ระดับความเร่งด่วน</div>
+      <div class="priority-group" style="margin-bottom:20px;">
+        <input type="radio" class="priority-opt" name="priority" id="p-low" value="low" checked>
+        <label for="p-low" class="p-low">🟢 ปกติ</label>
+        <input type="radio" class="priority-opt" name="priority" id="p-med" value="med">
+        <label for="p-med" class="p-med">🟡 ปานกลาง</label>
+        <input type="radio" class="priority-opt" name="priority" id="p-high" value="high">
+        <label for="p-high" class="p-high">🔴 เร่งด่วน</label>
+      </div>
+
+      <div class="section-title">ส่งงานให้แผนก <span class="req">*</span></div>
+      <div class="recipient-group" style="margin-bottom:20px;">
+        <input type="checkbox" class="recipient-check" id="rCV" value="CV">
+        <label for="rCV" class="rcv">⚙️ CV (Civil)</label>
+        <input type="checkbox" class="recipient-check" id="rMT" value="MT">
+        <label for="rMT" class="rmt">🔧 MT (Mechanical)</label>
+        <input type="checkbox" class="recipient-check" id="rAUX" value="AUX">
+        <label for="rAUX" class="raux">⚡ AUX (Auxiliary)</label>
+      </div>
+
+      <div class="section-title">แนบรูปภาพ</div>
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" accept="image/*" multiple onchange="handleFiles(this.files)">
+        <div class="upload-icon">📷</div>
+        <p>ลากและวางรูปภาพที่นี่ หรือ <span>คลิกเพื่อเลือกไฟล์</span></p>
+        <p style="font-size:11px;margin-top:4px;">รองรับ JPG, PNG (สูงสุด 5 ไฟล์)</p>
+      </div>
+      <div class="preview-grid" id="previewGrid"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="clearForm()">🗑 ล้างข้อมูล</button>
+        <button class="btn btn-primary" onclick="submitTicket()">📤 ส่งใบแจ้งซ่อม</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INBOX (CV/MT/AUX) -->
+  <div class="view" id="view-inbox">
+    <div id="inboxContent"></div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="view" id="view-history">
+    <div class="section-title">ประวัติใบแจ้งซ่อมทั้งหมด</div>
+    <div id="historyList"></div>
+  </div>
+
+</div>
+
+<!-- MODAL: TICKET DETAIL -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="ticket-id" id="modal-id"></div>
+        <div class="modal-title" id="modal-title"></div>
+      </div>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" style="position:fixed;bottom:24px;right:24px;z-index:9999;display:none;">
+  <div style="background:#1c2128;border:1px solid var(--border);border-radius:8px;padding:12px 20px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;box-shadow:0 4px 24px rgba(0,0,0,0.5);" id="toast-inner"></div>
+</div>
+
+<script>
+// ===== DATA STORE =====
+let currentRole = 'MO';
+let uploadedImages = [];
+let tickets = [
+  {
+    id: 'REP-2024-001',
+    date: '2024-06-01',
+    time: '08:30',
+    reporter: 'สมชาย ใจดี',
+    location: 'อาคาร A ชั้น 1',
+    category: 'ระบบไฟฟ้า',
+    desc: 'ไฟดับทั้งชั้น 1 ไม่สามารถใช้งานได้',
+    priority: 'high',
+    recipients: ['CV','MT'],
+    status: 'done',
+    images: [],
+    timeline: [
+      { role:'MO', action:'แจ้งซ่อม', time:'2024-06-01 08:30' },
+      { role:'CV', action:'รับทราบและดำเนินการซ่อม', time:'2024-06-01 09:00' },
+      { role:'CV', action:'ซ่อมเสร็จเรียบร้อย', time:'2024-06-01 14:00' },
+      { role:'MO', action:'รับทราบการซ่อมเสร็จ', time:'2024-06-01 14:30' },
+    ],
+    repairNote: 'เปลี่ยนสวิตช์ตัดวงจรหลัก',
+    repairImages: [],
+  },
+  {
+    id: 'REP-2024-002',
+    date: '2024-06-03',
+    time: '10:15',
+    reporter: 'วิภา รักงาน',
+    location: 'อาคาร B ห้องน้ำชาย',
+    category: 'ระบบน้ำ / ประปา',
+    desc: 'ท่อน้ำรั่วในห้องน้ำชาย น้ำไหลออกมาบนพื้น',
+    priority: 'med',
+    recipients: ['MT'],
+    status: 'inprogress',
+    images: [],
+    timeline: [
+      { role:'MO', action:'แจ้งซ่อม', time:'2024-06-03 10:15' },
+      { role:'MT', action:'รับทราบ กำลังดำเนินการซ่อม', time:'2024-06-03 11:00' },
+    ],
+    repairNote: '',
+    repairImages: [],
+  },
+  {
+    id: 'REP-2024-003',
+    date: '2024-06-05',
+    time: '13:00',
+    reporter: 'ประยุทธ์ ทำดี',
+    location: 'โรงงาน C เครื่อง #3',
+    category: 'เครื่องจักร / อุปกรณ์',
+    desc: 'เครื่องจักร #3 มีเสียงดังผิดปกติและสั่น',
+    priority: 'high',
+    recipients: ['MT','AUX'],
+    status: 'open',
+    images: [],
+    timeline: [
+      { role:'MO', action:'แจ้งซ่อม', time:'2024-06-05 13:00' },
+    ],
+    repairNote: '',
+    repairImages: [],
+  },
+];
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', () => {
+  const today = new Date();
+  document.getElementById('repairDate').value = today.toISOString().split('T')[0];
+  document.getElementById('repairTime').value = today.toTimeString().slice(0,5);
+  document.getElementById('ticketId').value = generateId();
+  renderDashboard();
+  renderHistory();
+  renderInbox();
+
+  // Drag & drop
+  const zone = document.getElementById('uploadZone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files);
+  });
+});
+
+function generateId() {
+  const yr = new Date().getFullYear();
+  const n = String(tickets.length + 1).padStart(3, '0');
+  return `REP-${yr}-${n}`;
+}
+
+// ===== ROLE SWITCH =====
+function switchRole(role) {
+  currentRole = role;
+  const badge = document.getElementById('roleBadge');
+  badge.className = `dept-badge dept-${role.toLowerCase()}`;
+  badge.textContent = role;
+  // Show/hide create tab for MO
+  const tabCreate = document.getElementById('tabCreate');
+  const tabInbox = document.getElementById('tabInbox');
+  if (role === 'MO') {
+    tabCreate.style.display = '';
+    tabInbox.textContent = '📥 รับทราบงานเสร็จ';
+  } else {
+    tabCreate.style.display = 'none';
+    tabInbox.textContent = '📥 งานที่รับ';
+  }
+  renderDashboard();
+  renderInbox();
+  renderHistory();
+  showView('dashboard', document.querySelector('.tab.active'));
+}
+
+// ===== VIEW SWITCH =====
+function showView(name, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+// ===== RENDER DASHBOARD =====
+function renderDashboard() {
+  const relevant = currentRole === 'MO'
+    ? tickets
+    : tickets.filter(t => t.recipients.includes(currentRole));
+  const open = relevant.filter(t => t.status === 'open').length;
+  const prog = relevant.filter(t => t.status === 'inprogress').length;
+  const done = relevant.filter(t => t.status === 'done').length;
+  document.getElementById('stat-open').textContent = open;
+  document.getElementById('stat-prog').textContent = prog;
+  document.getElementById('stat-done').textContent = done;
+  document.getElementById('stat-total').textContent = relevant.length;
+  const container = document.getElementById('dashTickets');
+  const recent = [...relevant].reverse().slice(0, 5);
+  container.innerHTML = recent.length ? recent.map(t => ticketCard(t)).join('') : emptyState();
+}
+
+// ===== RENDER HISTORY =====
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  const sorted = [...tickets].reverse();
+  list.innerHTML = sorted.length ? sorted.map(t => ticketCard(t)).join('') : emptyState();
+}
+
+// ===== RENDER INBOX =====
+function renderInbox() {
+  const container = document.getElementById('inboxContent');
+  if (currentRole === 'MO') {
+    // MO sees completed tickets
+    const done = tickets.filter(t => t.status === 'done');
+    container.innerHTML = `<div class="section-title">ใบแจ้งซ่อมที่ซ่อมเสร็จแล้ว (รับทราบ)</div>`;
+    if (done.length === 0) { container.innerHTML += emptyState('ยังไม่มีงานที่เสร็จสิ้น'); return; }
+    container.innerHTML += done.map(t => ticketCard(t)).join('');
+    return;
+  }
+  // Other dept: show assigned tickets
+  const mine = tickets.filter(t => t.recipients.includes(currentRole));
+  const pending = mine.filter(t => t.status !== 'done');
+  container.innerHTML = `<div class="section-title">ใบแจ้งซ่อมที่ได้รับ</div>`;
+  if (mine.length === 0) { container.innerHTML += emptyState('ยังไม่มีงานที่ได้รับ'); return; }
+  if (pending.length > 0) {
+    container.innerHTML += `<div class="notify-banner"><span class="notify-icon">🔔</span><span>คุณมีใบแจ้งซ่อมที่รอดำเนินการ <strong>${pending.length} รายการ</strong></span></div>`;
+  }
+  container.innerHTML += mine.map(t => ticketCard(t, true)).join('');
+}
+
+// ===== TICKET CARD HTML =====
+function ticketCard(t, showAction = false) {
+  const statusMap = { open: ['badge-open','รอดำเนินการ'], inprogress: ['badge-inprogress','กำลังซ่อม'], done: ['badge-done','ซ่อมเสร็จแล้ว'] };
+  const priMap = { high: ['badge-high','🔴 เร่งด่วน'], med: ['badge-med','🟡 ปานกลาง'], low: ['badge-low','🟢 ปกติ'] };
+  const [sc, sl] = statusMap[t.status];
+  const [pc, pl] = priMap[t.priority];
+  const recBadges = t.recipients.map(r => `<span class="badge dept-badge dept-${r.toLowerCase()}" style="font-size:11px;">${r}</span>`).join('');
+  return `
+    <div class="ticket status-${t.status}" onclick="openDetail('${t.id}')">
+      <div class="ticket-header">
+        <div>
+          <div class="ticket-id">${t.id} · ${t.date} ${t.time}</div>
+          <div class="ticket-title">${t.desc.length > 60 ? t.desc.slice(0,60) + '...' : t.desc}</div>
+        </div>
+        <span class="badge ${sc}">${sl}</span>
+      </div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:8px;">📍 ${t.location} &nbsp;|&nbsp; 📂 ${t.category}</div>
+      <div class="ticket-meta">
+        <span class="badge ${pc}">${pl}</span>
+        ${recBadges}
+        <span style="font-size:12px;color:var(--muted);margin-left:auto;">👤 ${t.reporter}</span>
+      </div>
+    </div>`;
+}
+
+function emptyState(msg = 'ยังไม่มีข้อมูล') {
+  return `<div class="empty-state"><div class="icon">📭</div><p>${msg}</p></div>`;
+}
+
+// ===== OPEN DETAIL MODAL =====
+function openDetail(id) {
+  const t = tickets.find(x => x.id === id);
+  if (!t) return;
+  document.getElementById('modal-id').textContent = t.id;
+  document.getElementById('modal-title').textContent = t.desc;
+  const priMap = { high: ['badge-high','🔴 เร่งด่วน'], med: ['badge-med','🟡 ปานกลาง'], low: ['badge-low','🟢 ปกติ'] };
+  const [pc, pl] = priMap[t.priority];
+  const statusMap = { open: ['badge-open','รอดำเนินการ'], inprogress: ['badge-inprogress','กำลังซ่อม'], done: ['badge-done','ซ่อมเสร็จแล้ว'] };
+  const [sc, sl] = statusMap[t.status];
+  const recBadges = t.recipients.map(r => `<span class="badge dept-badge dept-${r.toLowerCase()}">${r}</span>`).join(' ');
+  const tlHtml = t.timeline.map(item => `
+    <div class="tl-item">
+      <div class="tl-dot ${item.role.toLowerCase()}">${item.role}</div>
+      <div class="tl-content">
+        <div class="tl-label">${item.role}</div>
+        <div class="tl-desc">${item.action}</div>
+        <div class="tl-time">${item.time}</div>
+      </div>
+    </div>`).join('');
+  const imgHtml = t.images.length ? `<div class="img-gallery">${t.images.map(s => `<img src="${s}" alt="repair">`).join('')}</div>` : '<p style="font-size:13px;color:var(--muted);">ไม่มีรูปภาพ</p>';
+  const repairImgHtml = t.repairImages.length ? `<div class="img-gallery">${t.repairImages.map(s => `<img src="${s}" alt="done">`).join('')}</div>` : '';
+  // Action buttons
+  let actionHtml = '';
+  if (currentRole !== 'MO' && t.recipients.includes(currentRole) && t.status !== 'done') {
+    actionHtml = `
+      <div class="respond-section">
+        <div class="section-title">ดำเนินการ</div>
+        ${t.status === 'open' ? `<button class="btn btn-primary" style="margin-bottom:12px;" onclick="acceptTicket('${t.id}')">✅ รับงาน / เริ่มดำเนินการซ่อม</button>` : ''}
+        ${t.status === 'inprogress' ? `
+          <div class="form-group" style="margin-bottom:12px;">
+            <label>บันทึกผลการซ่อม</label>
+            <textarea id="repair-note-${t.id}" placeholder="อธิบายสิ่งที่ดำเนินการ...">${t.repairNote}</textarea>
+          </div>
+          <div class="upload-zone" style="margin-bottom:12px;" onclick="document.getElementById('repairImg-${t.id}').click()">
+            <input type="file" id="repairImg-${t.id}" accept="image/*" multiple style="display:none;" onchange="handleRepairImages(this.files,'${t.id}')">
+            <div>📷 <span style="color:var(--accent);">แนบรูปภาพหลังซ่อม</span></div>
+          </div>
+          <div id="repairPreview-${t.id}" class="preview-grid"></div>
+          <div class="btn-row" style="margin-top:12px;">
+            <button class="btn btn-success" onclick="completeTicket('${t.id}')">🏁 ส่งงาน / แจ้งซ่อมเสร็จ</button>
+          </div>
+        ` : ''}
+      </div>`;
+  }
+  if (currentRole === 'MO' && t.status === 'done') {
+    actionHtml = `<div style="background:rgba(35,134,54,0.1);border:1px solid rgba(35,134,54,0.3);border-radius:8px;padding:14px;text-align:center;margin-top:12px;font-weight:600;color:#3fb950;">✅ รับทราบ: งานซ่อมเสร็จสิ้นแล้ว</div>`;
+  }
+  document.getElementById('modal-body').innerHTML = `
+    <div class="detail-grid">
+      <div class="detail-item"><div class="detail-label">สถานะ</div><div><span class="badge ${sc}">${sl}</span></div></div>
+      <div class="detail-item"><div class="detail-label">ความเร่งด่วน</div><div><span class="badge ${pc}">${pl}</span></div></div>
+      <div class="detail-item"><div class="detail-label">วันที่ / เวลา</div><div class="detail-value">${t.date} เวลา ${t.time} น.</div></div>
+      <div class="detail-item"><div class="detail-label">ผู้แจ้ง</div><div class="detail-value">${t.reporter}</div></div>
+      <div class="detail-item"><div class="detail-label">สถานที่</div><div class="detail-value">${t.location}</div></div>
+      <div class="detail-item"><div class="detail-label">หมวดหมู่</div><div class="detail-value">${t.category}</div></div>
+      <div class="detail-item" style="grid-column:1/-1"><div class="detail-label">รายละเอียด</div><div class="detail-value">${t.desc}</div></div>
+      <div class="detail-item"><div class="detail-label">แผนกที่รับผิดชอบ</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">${recBadges}</div></div>
+    </div>
+    <hr>
+    <div class="section-title">รูปภาพแจ้งซ่อม</div>
+    ${imgHtml}
+    ${t.repairNote ? `<hr><div class="section-title">บันทึกการซ่อม</div><p style="font-size:14px;">${t.repairNote}</p>` : ''}
+    ${repairImgHtml ? `<div class="section-title" style="margin-top:12px;">รูปภาพหลังซ่อม</div>${repairImgHtml}` : ''}
+    <hr>
+    <div class="section-title">ประวัติการดำเนินการ</div>
+    <div class="timeline">${tlHtml}</div>
+    ${actionHtml}
+  `;
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('detailModal').classList.remove('open');
+}
+
+// ===== ACCEPT TICKET =====
+function acceptTicket(id) {
+  const t = tickets.find(x => x.id === id);
+  t.status = 'inprogress';
+  const now = new Date().toLocaleString('th-TH', { hour12: false }).slice(0,16).replace('T',' ');
+  t.timeline.push({ role: currentRole, action: 'รับงาน กำลังดำเนินการซ่อม', time: now });
+  refreshAll();
+  openDetail(id);
+  showToast('✅ รับงานเรียบร้อย');
+}
+
+// ===== COMPLETE TICKET =====
+function completeTicket(id) {
+  const t = tickets.find(x => x.id === id);
+  const note = document.getElementById(`repair-note-${id}`)?.value || '';
+  t.repairNote = note;
+  t.status = 'done';
+  const now = new Date().toLocaleString('th-TH', { hour12: false }).slice(0,16).replace('T',' ');
+  t.timeline.push({ role: currentRole, action: `ซ่อมเสร็จเรียบร้อย${note ? ': ' + note : ''}`, time: now });
+  t.timeline.push({ role: 'MO', action: 'รับทราบการซ่อมเสร็จ (อัตโนมัติ)', time: now });
+  refreshAll();
+  closeModal();
+  showToast('🏁 ส่งงานสำเร็จ! แจ้งแผนก MO เรียบร้อยแล้ว');
+}
+
+// ===== SUBMIT TICKET =====
+function submitTicket() {
+  const date = document.getElementById('repairDate').value;
+  const time = document.getElementById('repairTime').value;
+  const reporter = document.getElementById('reporterName').value.trim();
+  const location = document.getElementById('location').value.trim();
+  const category = document.getElementById('category').value;
+  const desc = document.getElementById('issueDesc').value.trim();
+  const priority = document.querySelector('input[name="priority"]:checked').value;
+  const recipients = ['CV','MT','AUX'].filter(r => document.getElementById(`r${r}`).checked);
+  if (!reporter || !location || !category || !desc) { showToast('⚠️ กรุณากรอกข้อมูลให้ครบถ้วน', '#da3633'); return; }
+  if (recipients.length === 0) { showToast('⚠️ กรุณาเลือกแผนกที่รับงาน', '#da3633'); return; }
+  const newTicket = {
+    id: generateId(),
+    date, time, reporter, location, category, desc, priority, recipients,
+    status: 'open',
+    images: [...uploadedImages],
+    timeline: [{ role: 'MO', action: `แจ้งซ่อมโดย ${reporter}`, time: `${date} ${time}` }],
+    repairNote: '',
+    repairImages: [],
+  };
+  tickets.push(newTicket);
+  clearForm();
+  refreshAll();
+  showToast('📤 ส่งใบแจ้งซ่อมสำเร็จ!');
+  showView('dashboard', document.querySelectorAll('.tab')[0]);
+  document.querySelectorAll('.tab')[0].classList.add('active');
+}
+
+function clearForm() {
+  document.getElementById('reporterName').value = '';
+  document.getElementById('location').value = '';
+  document.getElementById('category').value = '';
+  document.getElementById('issueDesc').value = '';
+  document.getElementById('p-low').checked = true;
+  ['rCV','rMT','rAUX'].forEach(id => document.getElementById(id).checked = false);
+  uploadedImages = [];
+  document.getElementById('previewGrid').innerHTML = '';
+  document.getElementById('ticketId').value = generateId();
+}
+
+// ===== IMAGES =====
+function handleFiles(files) {
+  const grid = document.getElementById('previewGrid');
+  Array.from(files).slice(0, 5 - uploadedImages.length).forEach(f => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      uploadedImages.push(e.target.result);
+      const div = document.createElement('div');
+      div.className = 'preview-item';
+      div.innerHTML = `<img src="${e.target.result}"><button class="remove-btn" onclick="removeImg(this)">✕</button>`;
+      grid.appendChild(div);
+    };
+    reader.readAsDataURL(f);
+  });
+}
+
+function handleRepairImages(files, id) {
+  const t = tickets.find(x => x.id === id);
+  const preview = document.getElementById(`repairPreview-${id}`);
+  if (!preview) return;
+  Array.from(files).forEach(f => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      t.repairImages.push(e.target.result);
+      const div = document.createElement('div');
+      div.className = 'preview-item';
+      div.innerHTML = `<img src="${e.target.result}">`;
+      preview.appendChild(div);
+    };
+    reader.readAsDataURL(f);
+  });
+}
+
+function removeImg(btn) {
+  const item = btn.parentElement;
+  const idx = Array.from(item.parentElement.children).indexOf(item);
+  uploadedImages.splice(idx, 1);
+  item.remove();
+}
+
+// ===== REFRESH =====
+function refreshAll() {
+  renderDashboard();
+  renderHistory();
+  renderInbox();
+}
+
+// ===== TOAST =====
+function showToast(msg, color = 'var(--success)') {
+  const t = document.getElementById('toast');
+  const inner = document.getElementById('toast-inner');
+  inner.style.borderLeft = `3px solid ${color}`;
+  inner.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => { t.style.display = 'none'; }, 3000);
+}
+
+// Close modal on overlay click
+document.getElementById('detailModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+</script>
+</body>
+</html>
