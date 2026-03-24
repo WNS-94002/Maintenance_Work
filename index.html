@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ระบบแจ้งซ่อม</title>
+<title>Repair Report</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -239,6 +239,38 @@
   .recipient-check:checked + label.rcv { border-color: var(--cv); color: var(--cv); background: rgba(16,185,129,0.1); }
   .recipient-check:checked + label.rmt { border-color: var(--mt); color: var(--mt); background: rgba(139,92,246,0.1); }
   .recipient-check:checked + label.raux { border-color: var(--aux); color: var(--aux); background: rgba(245,158,11,0.1); }
+
+  /* ===== CATEGORY CHIPS ===== */
+  .cat-group-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cat-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cat-chip-input { display: none; }
+  .cat-chip-input + label {
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.18s;
+    font-family: 'Sarabun', sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .cat-chip-input:checked + label.chip-cv { border-color: var(--cv); color: var(--cv); background: rgba(16,185,129,0.1); }
+  .cat-chip-input:checked + label.chip-mt { border-color: var(--mt); color: var(--mt); background: rgba(139,92,246,0.1); }
+  .cat-chip-input:checked + label.chip-aux { border-color: var(--aux); color: var(--aux); background: rgba(245,158,11,0.1); }
+  .cat-chip-input + label:hover { color: var(--text); border-color: var(--text); }
 
   /* ===== FILE UPLOAD ===== */
   .upload-zone {
@@ -581,7 +613,7 @@
 <header class="header">
   <div class="header-logo">
     <div class="dot"></div>
-    REPAIR·MGMT
+    REPAIR·REPORT
   </div>
   <div class="header-right">
     <span style="font-size:12px;color:var(--muted)">เข้าสู่ระบบในฐานะ:</span>
@@ -643,18 +675,6 @@
           <label>พื้นที่/จุดเกิดเหตุ <span class="req">*</span></label>
           <input type="text" id="location" placeholder="เช่น อาคาร A ชั้น 2">
         </div>
-        <div class="form-group">
-          <label>หมวดหมู่ <span class="req">*</span></label>
-          <select id="category">
-            <option value="">-- เลือกหมวดหมู่ --</option>
-            <option>ระบบไฟฟ้า</option>
-            <option>ระบบน้ำ / ประปา</option>
-            <option>เครื่องจักร / อุปกรณ์</option>
-            <option>โครงสร้างอาคาร</option>
-            <option>ระบบปรับอากาศ</option>
-            <option>อื่น ๆ</option>
-          </select>
-        </div>
         <div class="form-group full">
           <label>รายละเอียดปัญหา <span class="req">*</span></label>
           <textarea id="issueDesc" placeholder="อธิบายปัญหาที่พบ..."></textarea>
@@ -673,12 +693,17 @@
 
       <div class="section-title">ส่งงานให้แผนก <span class="req">*</span></div>
       <div class="recipient-group" style="margin-bottom:20px;">
-        <input type="checkbox" class="recipient-check" id="rCV" value="CV">
-        <label for="rCV" class="rcv">⚙️ CV (Civil)</label>
-        <input type="checkbox" class="recipient-check" id="rMT" value="MT">
-        <label for="rMT" class="rmt">🔧 MT (Mechanical)</label>
-        <input type="checkbox" class="recipient-check" id="rAUX" value="AUX">
-        <label for="rAUX" class="raux">⚡ AUX (Auxiliary)</label>
+        <input type="radio" class="recipient-check" id="rCV" name="recipient" value="CV" onchange="updateCategories()">
+        <label for="rCV" class="rcv">⚙️ CV (Conveyor)</label>
+        <input type="radio" class="recipient-check" id="rMT" name="recipient" value="MT" onchange="updateCategories()">
+        <label for="rMT" class="rmt">🔧 MT (Main Equipment)</label>
+        <input type="radio" class="recipient-check" id="rAUX" name="recipient" value="AUX" onchange="updateCategories()">
+        <label for="rAUX" class="raux">⚡ AUX (Aux Equipment)</label>
+      </div>
+
+      <div id="categorySection" style="display:none;margin-bottom:20px;">
+        <div class="section-title">หมวดหมู่เครื่องจักร <span class="req">*</span></div>
+        <div id="categoryGroups" style="display:flex;flex-direction:column;gap:12px;"></div>
       </div>
 
       <div class="section-title">แนบรูปภาพ</div>
@@ -740,7 +765,7 @@ let tickets = [
     time: '08:30',
     reporter: 'สมชาย ใจดี',
     location: 'อาคาร A ชั้น 1',
-    category: 'ระบบไฟฟ้า',
+    category: 'CV: BWE',
     desc: 'ไฟดับทั้งชั้น 1 ไม่สามารถใช้งานได้',
     priority: 'high',
     recipients: ['CV','MT'],
@@ -761,7 +786,7 @@ let tickets = [
     time: '10:15',
     reporter: 'วิภา รักงาน',
     location: 'อาคาร B ห้องน้ำชาย',
-    category: 'ระบบน้ำ / ประปา',
+    category: 'MT: 777',
     desc: 'ท่อน้ำรั่วในห้องน้ำชาย น้ำไหลออกมาบนพื้น',
     priority: 'med',
     recipients: ['MT'],
@@ -780,7 +805,7 @@ let tickets = [
     time: '13:00',
     reporter: 'ประยุทธ์ ทำดี',
     location: 'โรงงาน C เครื่อง #3',
-    category: 'เครื่องจักร / อุปกรณ์',
+    category: 'MT: Front Shovel, AUX: Backhoe',
     desc: 'เครื่องจักร #3 มีเสียงดังผิดปกติและสั่น',
     priority: 'high',
     recipients: ['MT','AUX'],
@@ -1033,15 +1058,18 @@ function submitTicket() {
   const time = document.getElementById('repairTime').value;
   const reporter = document.getElementById('reporterName').value.trim();
   const location = document.getElementById('location').value.trim();
-  const category = document.getElementById('category').value;
   const desc = document.getElementById('issueDesc').value.trim();
   const priority = document.querySelector('input[name="priority"]:checked').value;
-  const recipients = ['CV','MT','AUX'].filter(r => document.getElementById(`r${r}`).checked);
-  if (!reporter || !location || !category || !desc) { showToast('⚠️ กรุณากรอกข้อมูลให้ครบถ้วน', '#da3633'); return; }
+  const recipients = (() => { const c = document.querySelector('input[name="recipient"]:checked'); return c ? [c.value] : []; })();
+  if (!reporter || !location || !desc) { showToast('⚠️ กรุณากรอกข้อมูลให้ครบถ้วน', '#da3633'); return; }
   if (recipients.length === 0) { showToast('⚠️ กรุณาเลือกแผนกที่รับงาน', '#da3633'); return; }
+  const categories = getSelectedCategories();
+  const missingCat = recipients.find(r => !categories[r]);
+  if (missingCat) { showToast(`⚠️ กรุณาเลือกหมวดหมู่ของแผนก ${missingCat}`, '#da3633'); return; }
+  const category = Object.entries(categories).map(([k,v]) => `${k}: ${v}`).join(', ');
   const newTicket = {
     id: generateId(),
-    date, time, reporter, location, category, desc, priority, recipients,
+    date, time, reporter, location, category, categories, desc, priority, recipients,
     status: 'open',
     images: [...uploadedImages],
     timeline: [{ role: 'MO', action: `แจ้งซ่อมโดย ${reporter}`, time: `${date} ${time}` }],
@@ -1059,13 +1087,50 @@ function submitTicket() {
 function clearForm() {
   document.getElementById('reporterName').value = '';
   document.getElementById('location').value = '';
-  document.getElementById('category').value = '';
   document.getElementById('issueDesc').value = '';
   document.getElementById('p-low').checked = true;
-  ['rCV','rMT','rAUX'].forEach(id => document.getElementById(id).checked = false);
+  ['rCV','rMT','rAUX'].forEach(id => document.getElementById(id).checked = false);  document.getElementById('categorySection').style.display = 'none';
+  document.getElementById('categoryGroups').innerHTML = '';
   uploadedImages = [];
   document.getElementById('previewGrid').innerHTML = '';
   document.getElementById('ticketId').value = generateId();
+}
+
+// ===== CATEGORY MAP =====
+const deptCategories = {
+  CV:  ['BWE'],
+  MT:  ['777', 'Front Shovel'],
+  AUX: ['Backhoe', 'Bull Dozer', 'Motor Grader', 'Compactor', 'Wheel Dozer', 'Wheel Loader'],
+};
+const deptColor = { CV: 'cv', MT: 'mt', AUX: 'aux' };
+const deptLabel = { CV: '⚙️ CV (Conveyor)', MT: '🔧 MT (Main Equipment)', AUX: '⚡ AUX (Aux Equipment)' };
+
+function updateCategories() {
+  const checked = document.querySelector('input[name="recipient"]:checked');
+  const section = document.getElementById('categorySection');
+  const groups = document.getElementById('categoryGroups');
+  if (!checked) { section.style.display = 'none'; groups.innerHTML = ''; return; }
+  const dept = checked.value;
+  const color = deptColor[dept];
+  const items = deptCategories[dept];
+  const chips = items.map((item, i) => `
+    <input type="radio" class="cat-chip-input" name="cat_${dept}" id="cat_${dept}_${i}" value="${item}">
+    <label for="cat_${dept}_${i}" class="chip-${color}">${item}</label>
+  `).join('');
+  section.style.display = 'block';
+  groups.innerHTML = `
+    <div>
+      <div class="cat-group-label" style="color:var(--${color})">${deptLabel[dept]}</div>
+      <div class="cat-chips">${chips}</div>
+    </div>`;
+}
+
+function getSelectedCategories() {
+  const checked = document.querySelector('input[name="recipient"]:checked');
+  if (!checked) return {};
+  const dept = checked.value;
+  const cat = document.querySelector(`input[name="cat_${dept}"]:checked`);
+  return { [dept]: cat ? cat.value : '' };
 }
 
 // ===== IMAGES =====
